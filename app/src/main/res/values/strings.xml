@@ -47,4 +47,6 @@
     <string name="err_load_cart">Failed to load cart summary</string>
     <string name="order_placed_fmt">Order placed! ID: %1$s</string>
     <string name="err_place_order">Failed to place order. Try again.</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

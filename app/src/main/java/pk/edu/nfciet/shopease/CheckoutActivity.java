@@ -167,6 +167,7 @@ public class CheckoutActivity extends AppCompatActivity {
 
         batch.commit()
                 .addOnSuccessListener(v -> {
+                    OrderNotifier.show(getApplicationContext(), orderRef.getId());
                     Toast.makeText(this, getString(R.string.order_placed_fmt, orderRef.getId()), Toast.LENGTH_LONG).show();
                     Intent i = new Intent(this, ProductListActivity.class);
                     i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
