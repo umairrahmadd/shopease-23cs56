@@ -14,7 +14,13 @@
         app:title="Pickup points"
         app:titleTextColor="@android:color/white" />
 
-    <!-- Step 2 adds the map here; Step 3 adds the button here -->
+    <org.osmdroid.views.MapView
+        android:id="@+id/osmMap"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Step 3 adds the button here -->
 
     <TextView
         android:id="@+id/tvStatus"

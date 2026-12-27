@@ -47,6 +47,9 @@
     <string name="err_load_cart">Failed to load cart summary</string>
     <string name="order_placed_fmt">Order placed! ID: %1$s</string>
     <string name="err_place_order">Failed to place order. Try again.</string>
+    <string name="pickup_points_count">%1$d pickup points</string>
+    <string name="pickup_load_error">Could not load pickup points.</string>
+    <string name="pickup_directions_later">Directions come in Step 4</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>
