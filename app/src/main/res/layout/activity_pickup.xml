@@ -20,14 +20,19 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Step 3 adds the button here -->
+    <Button
+        android:id="@+id/btnNearest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:text="@string/pickup_find_nearest" />
 
     <TextView
         android:id="@+id/tvStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp"
-        android:text="Loading pickup points..." />
+        android:text="@string/pickup_loading" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPoints"
