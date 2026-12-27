@@ -52,23 +52,72 @@
                 android:hint="@string/hint_phone"
                 android:inputType="phone" />
 
-            <EditText
-                android:id="@+id/etAddress"
+            <RadioGroup
+                android:id="@+id/rgDelivery"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:autofillHints="postalAddress"
-                android:hint="@string/hint_address"
-                android:inputType="textPostalAddress" />
+                android:layout_marginTop="12dp">
 
-            <EditText
-                android:id="@+id/etCity"
+                <RadioButton
+                    android:id="@+id/rbHome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Home delivery" />
+
+                <RadioButton
+                    android:id="@+id/rbPickup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Store pickup (free)" />
+            </RadioGroup>
+
+            <LinearLayout
+                android:id="@+id/pickupBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:autofillHints="addressLocality"
-                android:hint="@string/hint_city"
-                android:inputType="textCapWords" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvPickup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="No pickup point chosen" />
+
+                <Button
+                    android:id="@+id/btnChoosePickup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Choose pickup point" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/addressBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <EditText
+                    android:id="@+id/etAddress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:autofillHints="postalAddress"
+                    android:hint="@string/hint_address"
+                    android:inputType="textPostalAddress" />
+
+                <EditText
+                    android:id="@+id/etCity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:autofillHints="addressLocality"
+                    android:hint="@string/hint_city"
+                    android:inputType="textCapWords" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"

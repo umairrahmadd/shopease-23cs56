@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,9 +32,10 @@ public class CheckoutActivity extends AppCompatActivity {
     private EditText etName, etPhone, etCity, etAddress;
     private TextView tvItemsCount, tvSubtotal, tvDelivery, tvTotal;
     private Button btnPlace;
+    private RadioGroup rgDelivery;
+    private View addressBox, pickupBox;
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
-    private CollectionReference cartRef;
     private List<DocumentSnapshot> cartDocs = new ArrayList<>();
     private long subtotal, delivery;
 
@@ -65,6 +67,9 @@ public class CheckoutActivity extends AppCompatActivity {
         tvDelivery = findViewById(R.id.tvDelivery);
         tvTotal = findViewById(R.id.tvTotal);
         btnPlace = findViewById(R.id.btnPlaceOrder);
+        rgDelivery = findViewById(R.id.rgDelivery);
+        addressBox = findViewById(R.id.addressBox);
+        pickupBox = findViewById(R.id.pickupBox);
 
         String uid = FirebaseAuth.getInstance().getUid();
         if (uid == null) {
@@ -72,8 +77,7 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        cartRef = db.collection("carts").document(uid).collection("items");
-
+        CollectionReference cartRef = db.collection("carts").document(uid).collection("items");
         cartRef.get().addOnSuccessListener(snap -> {
             cartDocs = snap.getDocuments();
             long itemCount = 0;
@@ -98,6 +102,15 @@ public class CheckoutActivity extends AppCompatActivity {
             }
             tvTotal.setText(getString(R.string.summary_total_fmt, total));
         });
+
+        rgDelivery.setOnCheckedChangeListener((group, id) -> {
+            boolean pickup = id == R.id.rbPickup;
+            addressBox.setVisibility(pickup ? View.GONE : View.VISIBLE);
+            pickupBox.setVisibility(pickup ? View.VISIBLE : View.GONE);
+        });
+
+        findViewById(R.id.btnChoosePickup).setOnClickListener(v ->
+                startActivity(new Intent(this, PickupActivity.class)));
 
         btnPlace.setOnClickListener(v -> placeOrder());
     }
@@ -129,9 +142,9 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        List items = new ArrayList();
+        List<Map<String, Object>> items = new ArrayList<>();
         for (DocumentSnapshot d : cartDocs) {
-            Map row = new HashMap();
+            Map<String, Object> row = new HashMap<>();
             row.put("productId", d.getId());
             row.put("title", d.getString("title"));
             row.put("price", d.getLong("price"));
@@ -139,13 +152,13 @@ public class CheckoutActivity extends AppCompatActivity {
             items.add(row);
         }
 
-        Map deliveryAddress = new HashMap();
+        Map<String, Object> deliveryAddress = new HashMap<>();
         deliveryAddress.put("name", name);
         deliveryAddress.put("phone", phone);
         deliveryAddress.put("city", city);
         deliveryAddress.put("street", address);
 
-        Map order = new HashMap();
+        Map<String, Object> order = new HashMap<>();
         order.put("userId", FirebaseAuth.getInstance().getUid());
         order.put("items", items);
         order.put("subtotal", subtotal);
