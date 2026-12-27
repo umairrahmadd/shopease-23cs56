@@ -53,6 +53,7 @@
     <string name="pickup_find_nearest">Find nearest pickup point</string>
     <string name="pickup_loading">Loading pickup points...</string>
     <string name="pickup_you_are_here">You are here</string>
+    <string name="pickup_selected_fmt">%1$s\n%2$s</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

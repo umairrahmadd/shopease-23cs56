@@ -9,6 +9,8 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -20,6 +22,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
@@ -30,14 +33,31 @@ import java.util.Map;
 public class CheckoutActivity extends AppCompatActivity {
 
     private EditText etName, etPhone, etCity, etAddress;
-    private TextView tvItemsCount, tvSubtotal, tvDelivery, tvTotal;
+    private TextView tvItemsCount, tvSubtotal, tvDelivery, tvTotal, tvPickup;
     private Button btnPlace;
     private RadioGroup rgDelivery;
     private View addressBox, pickupBox;
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private List<DocumentSnapshot> cartDocs = new ArrayList<>();
-    private long subtotal, delivery;
+    private long subtotal, delivery, cartItemCount;
+    private PickupPoint chosen;
+
+    private final ActivityResultLauncher<Intent> pickLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                Intent d = result.getData();
+                chosen = new PickupPoint();
+                chosen.id = d.getStringExtra("id");
+                chosen.name = d.getStringExtra("name");
+                chosen.address = d.getStringExtra("address");
+                chosen.lat = d.getDoubleExtra("lat", 0);
+                chosen.lng = d.getDoubleExtra("lng", 0);
+                if (tvPickup != null) {
+                    tvPickup.setText(getString(R.string.pickup_selected_fmt, chosen.name, chosen.address));
+                }
+                updateSummary();
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +86,7 @@ public class CheckoutActivity extends AppCompatActivity {
         tvSubtotal = findViewById(R.id.tvSubtotal);
         tvDelivery = findViewById(R.id.tvDelivery);
         tvTotal = findViewById(R.id.tvTotal);
+        tvPickup = findViewById(R.id.tvPickup);
         btnPlace = findViewById(R.id.btnPlaceOrder);
         rgDelivery = findViewById(R.id.rgDelivery);
         addressBox = findViewById(R.id.addressBox);
@@ -90,32 +111,44 @@ public class CheckoutActivity extends AppCompatActivity {
                     subtotal += price * qty;
                 }
             }
+            cartItemCount = itemCount;
             delivery = (subtotal == 0 || subtotal >= 5000) ? 0 : 200;
-            long total = subtotal + delivery;
-
-            tvItemsCount.setText(getString(R.string.summary_items_fmt, itemCount));
-            tvSubtotal.setText(getString(R.string.summary_subtotal_fmt, subtotal));
-            if (delivery == 0) {
-                tvDelivery.setText(R.string.summary_delivery_free);
-            } else {
-                tvDelivery.setText(getString(R.string.summary_delivery_fmt, delivery));
-            }
-            tvTotal.setText(getString(R.string.summary_total_fmt, total));
+            updateSummary();
         });
 
         rgDelivery.setOnCheckedChangeListener((group, id) -> {
             boolean pickup = id == R.id.rbPickup;
             addressBox.setVisibility(pickup ? View.GONE : View.VISIBLE);
             pickupBox.setVisibility(pickup ? View.VISIBLE : View.GONE);
+            updateSummary();
         });
 
         findViewById(R.id.btnChoosePickup).setOnClickListener(v ->
-                startActivity(new Intent(this, PickupActivity.class)));
+                pickLauncher.launch(new Intent(this, PickupActivity.class)));
 
         btnPlace.setOnClickListener(v -> placeOrder());
     }
 
+    private boolean isPickup() {
+        return rgDelivery != null && rgDelivery.getCheckedRadioButtonId() == R.id.rbPickup;
+    }
+
+    private void updateSummary() {
+        long fee = isPickup() ? 0 : delivery;
+        long total = subtotal + fee;
+
+        tvItemsCount.setText(getString(R.string.summary_items_fmt, cartItemCount));
+        tvSubtotal.setText(getString(R.string.summary_subtotal_fmt, subtotal));
+        if (fee == 0) {
+            tvDelivery.setText(R.string.summary_delivery_free);
+        } else {
+            tvDelivery.setText(getString(R.string.summary_delivery_fmt, fee));
+        }
+        tvTotal.setText(getString(R.string.summary_total_fmt, total));
+    }
+
     private void placeOrder() {
+        boolean pickup = isPickup();
         String name = etName.getText().toString().trim();
         String phone = etPhone.getText().toString().trim();
         String city = etCity.getText().toString().trim();
@@ -129,12 +162,16 @@ public class CheckoutActivity extends AppCompatActivity {
             etPhone.setError(getString(R.string.err_phone_required));
             return;
         }
-        if (city.isEmpty()) {
+        if (!pickup && city.isEmpty()) {
             etCity.setError(getString(R.string.err_city_required));
             return;
         }
-        if (address.isEmpty()) {
+        if (!pickup && address.isEmpty()) {
             etAddress.setError(getString(R.string.err_address_required));
+            return;
+        }
+        if (pickup && chosen == null) {
+            Toast.makeText(this, "Choose a pickup point", Toast.LENGTH_SHORT).show();
             return;
         }
         if (cartDocs.isEmpty()) {
@@ -142,29 +179,44 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        List<Map<String, Object>> items = new ArrayList<>();
+        List<Map<String, Object>> orderItems = new ArrayList<>();
         for (DocumentSnapshot d : cartDocs) {
             Map<String, Object> row = new HashMap<>();
             row.put("productId", d.getId());
             row.put("title", d.getString("title"));
             row.put("price", d.getLong("price"));
             row.put("quantity", d.getLong("quantity"));
-            items.add(row);
+            orderItems.add(row);
         }
 
-        Map<String, Object> deliveryAddress = new HashMap<>();
-        deliveryAddress.put("name", name);
-        deliveryAddress.put("phone", phone);
-        deliveryAddress.put("city", city);
-        deliveryAddress.put("street", address);
+        long fee = pickup ? 0 : delivery;
 
         Map<String, Object> order = new HashMap<>();
         order.put("userId", FirebaseAuth.getInstance().getUid());
-        order.put("items", items);
+        order.put("items", orderItems);
         order.put("subtotal", subtotal);
-        order.put("deliveryFee", delivery);
-        order.put("total", subtotal + delivery);
-        order.put("address", deliveryAddress);
+        order.put("deliveryFee", fee);
+        order.put("total", subtotal + fee);
+        order.put("deliveryType", pickup ? "pickup" : "home");
+
+        if (pickup) {
+            Map<String, Object> pp = new HashMap<>();
+            pp.put("id", chosen.id);
+            pp.put("name", chosen.name);
+            pp.put("address", chosen.address);
+            pp.put("location", new GeoPoint(chosen.lat, chosen.lng));
+            pp.put("customerName", name);
+            pp.put("customerPhone", phone);
+            order.put("pickupPoint", pp);
+        } else {
+            Map<String, Object> deliveryAddress = new HashMap<>();
+            deliveryAddress.put("name", name);
+            deliveryAddress.put("phone", phone);
+            deliveryAddress.put("city", city);
+            deliveryAddress.put("street", address);
+            order.put("address", deliveryAddress);
+        }
+
         order.put("paymentMethod", "COD");
         order.put("status", "placed");
         order.put("createdAt", FieldValue.serverTimestamp());

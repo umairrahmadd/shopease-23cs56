@@ -214,6 +214,9 @@ public class PickupActivity extends AppCompatActivity {
                         PickupPoint p = doc.toObject(PickupPoint.class);
                         if (p == null) continue;
 
+                        if (p.id == null || p.id.trim().isEmpty()) {
+                            p.id = doc.getId();
+                        }
                         if (p.name == null || p.name.trim().isEmpty()) {
                             String docName = doc.getString("name");
                             p.name = (docName != null && !docName.trim().isEmpty()) ? docName : doc.getId();
@@ -325,8 +328,14 @@ public class PickupActivity extends AppCompatActivity {
     }
 
     private void pick(PickupPoint p) {
-        // Step 5 fills this in
-        Toast.makeText(this, p.name, Toast.LENGTH_SHORT).show();
+        Intent data = new Intent();
+        data.putExtra("id", p.id);
+        data.putExtra("name", p.name);
+        data.putExtra("address", p.address);
+        data.putExtra("lat", p.lat);
+        data.putExtra("lng", p.lng);
+        setResult(RESULT_OK, data);
+        finish();
     }
 
     private void openInMaps(PickupPoint p) {
